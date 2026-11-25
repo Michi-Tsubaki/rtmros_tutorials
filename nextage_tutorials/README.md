@@ -49,20 +49,21 @@ ros2 launch nextage_tutorials nextage.launch.xml
 
 ### カメラ構成
 
-`nextage.launch.xml` は次の3台とRVizの3つのImage表示を起動します。
+`nextage.launch.xml` のカメラ設定は以下のとおりです。
 
-| 位置 | 機種 | 画像トピック | 単独起動launch |
-| --- | --- | --- | --- |
-| 上部 | L515 | `/top_camera/color/image_raw` | `raw/top_camera.launch.xml` |
-| 左手 | D405 | `/lhand_camera/color/image_rect_raw` | `raw/d405_camera.launch.xml` |
-| 右手 | Innomaker USBカメラ | `/rhand_camera/color/image_raw` | `raw/rhand_camera.launch.xml` |
+| 位置 | 機種 | カラー配信の設定fps | カラー画像トピック |
+| --- | --- | ---: | --- |
+| 上部 | L515 | 15 | `/top_camera/color/image_raw` |
+| 左手 | D435（本体シリアル `819612073317`） | 15 | `/lhand_camera/color/image_raw` |
+| 右手 | Innomaker（ポート `5.1.1`） | 15 | `/rhand_camera/color/image_raw` |
+| 作業用 | Innomaker（ポート `5.1.2`） | 15 | `/task_camera/image_raw` |
 
-各カメラは `launch_top_camera:=false`、`launch_lhand_camera:=false`、
-`launch_rhand_camera:=false` で個別に無効化できます。
-旧引数 `launch_d405_camera` も左手カメラの起動設定として使用できます。
-追加の作業カメラ（`/dev/elp01`）は既定で無効です。使用時だけ
-`launch_task_camera:=true` を指定してください。
-右手USBカメラは固定のby-idパスで識別し、変更時は `rhand_video_device` を指定します。
+カラー配信は `camera_fps`（既定15）で設定します。個別指定には `l515_fps`、`d435_fps`、`usb_camera_fps` を使用します。
+L515の深度はUSB 2接続で対応する320×240・30 fps（`l515_depth_fps`）を使用します。
+USBカメラの640×480 MJPEGは撮影30 fps、ROS配信15 fpsです。
+USBカメラ2台は同じシリアルを持つため、物理ポートごとの `/dev/v4l/by-path/` を使用します。
+配線を替える場合は `rhand_video_device` と `task_video_device` で対応するポートを指定してください。
+各カメラは `launch_top_camera`、`launch_lhand_camera`、`launch_rhand_camera`、`launch_task_camera` を `false` にすると個別に無効化できます。
 既存のlaunchを停止してから再起動すると変更が反映されます。
 
 ### 実機での力覚センサの自動キャリブレーション

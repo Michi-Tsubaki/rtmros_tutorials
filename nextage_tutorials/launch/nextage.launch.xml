@@ -24,13 +24,22 @@
   <arg name="tf_publish_rate" default="0"/>
   <arg name="base_frame_id" default="link"/>
   <arg name="tf_prefix" default=""/>
-  <!-- Cameras: top L515, left D405, right USB webcam. -->
+  <!-- Cameras: top L515, left D435, right and task USB webcams. -->
+  <arg name="camera_fps" default="15"/>
+  <arg name="usb_camera_fps" default="$(var camera_fps)"/>
+  <arg name="l515_fps" default="$(var camera_fps)"/>
+  <arg name="d435_fps" default="$(var camera_fps)"/>
+  <!-- The L515 exposes only 320x240 at 30 fps for depth on this USB 2 connection. -->
+  <arg name="l515_depth_fps" default="30"/>
   <arg name="launch_top_camera" default="true"/>
-  <arg name="launch_d405_camera" default="true"/>
-  <arg name="launch_lhand_camera" default="$(var launch_d405_camera)"/>
-  <arg name="launch_task_camera" default="false"/>
+  <!-- <arg name="launch_d405_camera" default="true"/> -->
+  <arg name="launch_lhand_camera" default="true"/>
+  <arg name="d435_serial_no" default="819612073317"/>
+  <arg name="launch_task_camera" default="true"/>
   <arg name="launch_rhand_camera" default="true"/>
-  <arg name="rhand_video_device" default="/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index0"/>
+  <arg name="rhand_video_device" default="/dev/v4l/by-path/pci-0000:07:00.1-usb-0:5.1.1:1.0-video-index0"/>
+  <arg name="task_video_device" default="/dev/v4l/by-path/pci-0000:07:00.1-usb-0:5.1.2:1.0-video-index0"/>
+  <!-- D405 configuration
   <arg name="d405_camera_namespace" default="lhand_camera"/>
   <arg name="d405_camera_name" default="lhand_camera"/>
   <arg name="d405_serial_no" default="230322274159"/>
@@ -43,6 +52,7 @@
   <arg name="d405_tf_publish_rate" default="0"/>
   <arg name="d405_base_frame_id" default="LARM_CAMERA_Link"/>
   <arg name="d405_tf_prefix" default=""/>
+  -->
   <arg name="use_sim_time" default="false"/>
   <arg name="publish_gripper_joint_states" default="true"/>
   <arg name="gripper_joint_state_rate" default="10.0"/>
@@ -66,6 +76,8 @@
   </include>
 
   <include file="$(find-pkg-share nextage_tutorials)/launch/raw/top_camera.launch.xml" if="$(var launch_top_camera)">
+    <arg name="depth_profile" value="320x240x$(var l515_depth_fps)"/>
+    <arg name="color_profile" value="640x480x$(var l515_fps)"/>
     <arg name="camera_namespace" value="$(var camera_namespace)"/>
     <arg name="camera_name" value="$(var camera_name)"/>
     <arg name="serial_no" value="$(var serial_no)"/>
@@ -82,6 +94,7 @@
     <arg name="log_level" value="$(var log_level)"/>
   </include>
 
+  <!-- D405 bringup
   <include file="$(find-pkg-share nextage_tutorials)/launch/raw/d405_camera.launch.xml" if="$(var launch_lhand_camera)">
     <arg name="camera_namespace" value="$(var d405_camera_namespace)"/>
     <arg name="camera_name" value="$(var d405_camera_name)"/>
@@ -97,13 +110,27 @@
     <arg name="tf_prefix" value="$(var d405_tf_prefix)"/>
     <arg name="log_level" value="$(var log_level)"/>
   </include>
+  -->
+
+  <include file="$(find-pkg-share nextage_tutorials)/launch/raw/d435_camera.launch.xml" if="$(var launch_lhand_camera)">
+    <arg name="serial_no" value="$(var d435_serial_no)"/>
+    <arg name="fps" value="$(var d435_fps)"/>
+    <arg name="log_level" value="$(var log_level)"/>
+  </include>
 
   <include file="$(find-pkg-share nextage_tutorials)/launch/raw/rhand_camera.launch.xml" if="$(var launch_rhand_camera)">
+    <arg name="framerate" value="$(var usb_camera_fps)"/>
     <arg name="video_device" value="$(var rhand_video_device)"/>
     <arg name="log_level" value="$(var log_level)"/>
   </include>
 
   <include file="$(find-pkg-share nextage_tutorials)/launch/raw/task_elp.launch.xml" if="$(var launch_task_camera)">
+    <arg name="framerate" value="$(var usb_camera_fps)"/>
+    <arg name="video_device" value="$(var task_video_device)"/>
+    <arg name="camera_name" value="task_camera"/>
+    <arg name="frame_id" value="task_camera"/>
+    <arg name="image_width" value="640"/>
+    <arg name="image_height" value="480"/>
     <arg name="log_level" value="$(var log_level)"/>
   </include>
 

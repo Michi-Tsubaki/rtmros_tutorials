@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="serial_no" default="819612073317"/>
+  <arg name="fps" default="15"/>
+  <arg name="log_level" default="info"/>
+
+  <node pkg="realsense2_camera" exec="realsense2_camera_node"
+        namespace="lhand_camera" name="lhand_camera"
+        respawn="true" respawn_delay="3.0" output="screen"
+        args="--ros-args --log-level $(var log_level)">
+    <param name="camera_name" type="str" value="lhand_camera"/>
+    <param name="device_type" type="str" value="d435$"/>
+    <param name="serial_no" type="str" value="$(var serial_no)"/>
+    <param name="base_frame_id" type="str" value="LARM_CAMERA_Link"/>
+    <param name="enable_infra1" value="false"/>
+    <param name="enable_infra2" value="false"/>
+    <param name="enable_depth" value="true"/>
+    <param name="enable_color" value="true"/>
+    <param name="depth_module.profile" type="str" value="640x480x$(var fps)"/>
+    <param name="rgb_camera.profile" type="str" value="640x480x$(var fps)"/>
+    <param name="enable_sync" value="true"/>
+    <param name="align_depth.enable" value="true"/>
+    <param name="pointcloud.enable" value="true"/>
+  </node>
+
+  <node pkg="tf2_ros" exec="static_transform_publisher"
+        name="lhand_camera_base_frame_bridge"
+        args="--frame-id LARM_CAMERA_Link --child-frame-id lhand_camera_LARM_CAMERA_Link"/>
+</launch>

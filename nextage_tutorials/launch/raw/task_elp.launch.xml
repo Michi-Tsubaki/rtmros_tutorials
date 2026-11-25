@@ -10,13 +10,15 @@
   <arg name="image_height" default="2160"/>
   <arg name="framerate" default="30.0"/>
 
+  <!-- usb_cam 0.8.1 needs the resolved by-path target on each respawn. -->
   <node respawn="true" respawn_delay="3.0"
     pkg="usb_cam"
     exec="usb_cam_node_exe"
+    launch-prefix='sh -ec &apos;device=`readlink -ev -- "$USB_CAM_DEVICE"`; test -c "$device"; exec "$@" --ros-args -p "video_device:=$device"&apos; sh'
     name="task_camera"
     output="screen"
     args="--ros-args --log-level $(var log_level)">
-    <param name="video_device" type="str" value="$(var video_device)"/>
+    <env name="USB_CAM_DEVICE" value="$(var video_device)"/>
     <param name="io_method" type="str" value="mmap"/>
     <param name="pixel_format" type="str" value="mjpeg2rgb"/>
     <param name="av_device_format" type="str" value="YUV422P"/>

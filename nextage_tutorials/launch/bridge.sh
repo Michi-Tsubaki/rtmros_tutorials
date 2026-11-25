@@ -9,7 +9,7 @@ fi
 bridge_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" || exit 1
 
 source ~/catkin_ws/devel/setup.bash || exit 1
-rossetmaster 133.11.216.48 || exit 1
+rossetmaster 133.11.216.43 || exit 1
 rossetip || exit 1
 source ~/colcon_ws/install/setup.bash || exit 1
 
