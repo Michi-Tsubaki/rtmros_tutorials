@@ -8,8 +8,6 @@ fit, publish gravity/bias compensated wrenches. TF is evaluated at sensor time.
 from copy import deepcopy
 from collections import deque
 from pathlib import Path
-import os
-import tempfile
 import time
 
 import numpy as np
@@ -21,10 +19,10 @@ from rclpy.time import Time
 from sensor_msgs.msg import JointState
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
-import yaml
-
-from nextage_tutorials.ft_payload import gravity_from_quaternion, fit_payload, compensate
-from nextage_tutorials.ft_zero import estimate_bias
+from nextage_tutorials.ft_payload import (
+    compensate, fit_payload, gravity_from_quaternion, load_calibration, write_yaml_atomically,
+)
+from nextage_tutorials.ft_admittance_validation import estimate_stationary_wrench
 
 
 class PayloadIdentification(Node):
@@ -36,7 +34,8 @@ class PayloadIdentification(Node):
             'sensor_frame': 'RARM_FTSENSOR_SENSOR_Link', 'base_frame': 'WAIST',
             'joint_states_topic': '/joint_states', 'output_file': '', 'load_file': '',
             'sample_count': 200, 'capture_timeout': 15.0,
-            'force_std_limit': 0.2, 'torque_std_limit': 0.02,
+            'sample_window_s': 1.5, 'reverse_vertical_force': False,
+            'force_std_limit': 0.30, 'torque_std_limit': 0.02,
             'max_force_rms': 0.3, 'max_torque_rms': 0.03,
             'max_condition': 200.0, 'wrench_sign': 1.0,
             'max_joint_drift': 0.005, 'freshness_timeout': 0.5,
@@ -47,8 +46,10 @@ class PayloadIdentification(Node):
         p = self.p
         if p['arm'] not in ('rarm', 'larm') or p['wrench_sign'] not in (-1.0, 1.0):
             raise ValueError('Invalid arm or wrench_sign')
-        if not p['output_file'] or p['sample_count'] < 2:
-            raise ValueError('output_file is required; sample_count must be >= 2')
+        if not p['output_file'] or p['sample_count'] < 12:
+            raise ValueError('output_file is required; sample_count must be >= 12')
+        if not np.isfinite(p['sample_window_s']) or not 0.0 < p['sample_window_s'] < p['capture_timeout']:
+            raise ValueError('sample_window_s must be positive and shorter than capture_timeout')
         for name in ('capture_timeout', 'force_std_limit', 'torque_std_limit',
                      'max_force_rms', 'max_torque_rms', 'max_condition',
                      'max_joint_drift', 'freshness_timeout'):
@@ -67,7 +68,6 @@ class PayloadIdentification(Node):
         self.status = 'idle'
         self.calibration = None
         if p['load_file']:
-            from nextage_tutorials.ft_payload import load_calibration
             self.calibration = load_calibration(p['load_file'], p['sensor_frame'], p['base_frame'])
             self.p['wrench_sign'] = self.calibration['wrench_sign']
             self.get_logger().info(f'Loaded payload compensation from {p["load_file"]}')
@@ -170,16 +170,23 @@ class PayloadIdentification(Node):
             try:
                 if np.max(np.abs(self.positions()-self.anchor)) > self.p['max_joint_drift']:
                     raise ValueError('Robot moved during capture')
-                self.samples.append((gravity, values))
+                self.samples.append((gravity, values, stamp.nanoseconds))
                 if len(self.samples) < self.p['sample_count']:
+                    return
+                span = (stamp.nanoseconds - self.samples[0][2]) * 1e-9
+                if span < self.p['sample_window_s']:
                     return
                 g = np.array([sample[0] for sample in self.samples])
                 readings = np.array([sample[1] for sample in self.samples])
-                mean, std = estimate_bias(readings, self.p['force_std_limit'], self.p['torque_std_limit'])
+                mean, std, drift = estimate_stationary_wrench(
+                    [sample[2] for sample in self.samples], readings,
+                    self.p['force_std_limit'], self.p['torque_std_limit'])
                 if np.max(g.std(axis=0)) > 0.02:
                     raise ValueError('Sensor orientation moved during capture')
-                self.poses.append({'gravity': g.mean(axis=0).tolist(), 'wrench': mean,
-                                   'std': std, 'joints': self.anchor.tolist()})
+                pose = {'gravity': g.mean(axis=0).tolist(), 'wrench': mean, 'std': std,
+                        'joints': self.anchor.tolist(), 'block_mean_range': drift,
+                        'sample_span_s': span, 'sample_count': len(readings)}
+                self.poses.append(pose)
                 self.collecting = False
                 self.samples = []
                 self.status = 'done'
@@ -187,33 +194,21 @@ class PayloadIdentification(Node):
             except ValueError as exc:
                 self.fail(str(exc))
         if self.calibration is not None:
-            corrected = compensate(values, gravity, self.calibration).tolist()
+            corrected = compensate(values, gravity, self.calibration,
+                                   reverse_vertical_force=self.p['reverse_vertical_force']).tolist()
             out = deepcopy(msg)
             out.wrench.force.x, out.wrench.force.y, out.wrench.force.z = corrected[:3]
             out.wrench.torque.x, out.wrench.torque.y, out.wrench.torque.z = corrected[3:]
             self.publisher.publish(out)
-
-    @staticmethod
-    def write_yaml(path, data):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temp = None
-        try:
-            with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, delete=False) as stream:
-                temp = stream.name
-                yaml.safe_dump(data, stream, sort_keys=False)
-            os.replace(temp, path)
-        finally:
-            if temp and os.path.exists(temp):
-                os.unlink(temp)
 
     def solve(self, request, response):
         try:
             if self.collecting:
                 raise ValueError('Capture is still in progress')
             # Keep evidence even if a polarity/diversity/residual check rejects the fit.
-            self.write_yaml(Path(self.p['output_file']).expanduser().with_suffix('.samples.yaml'),
-                            {'sensor_frame': self.p['sensor_frame'], 'base_frame': self.p['base_frame'],
-                             'wrench_sign': self.p['wrench_sign'], 'poses': self.poses})
+            write_yaml_atomically(Path(self.p['output_file']).with_suffix('.samples.yaml'),
+                                  {'sensor_frame': self.p['sensor_frame'], 'base_frame': self.p['base_frame'],
+                                   'wrench_sign': self.p['wrench_sign'], 'poses': self.poses})
             result = fit_payload([pose['gravity'] for pose in self.poses],
                                  [pose['wrench'] for pose in self.poses],
                                  self.p['max_condition'], self.p['max_force_rms'],
@@ -229,8 +224,8 @@ class PayloadIdentification(Node):
             override = {f'/**/{self.p["arm"]}_admittance_controller': {'ros__parameters': {
                 'gravity_compensation': {'frame': {'id': self.p['sensor_frame']},
                     'CoG': {'pos': result['center_of_mass'], 'force': result['mass'] * 9.80665}}}}}
-            self.write_yaml(path.with_suffix('.admittance.yaml'), override)
-            self.write_yaml(path, result)
+            write_yaml_atomically(path.with_suffix('.admittance.yaml'), override)
+            write_yaml_atomically(path, result)
             self.calibration = result
             response.success, response.message = True, f'Saved {path}; mass={result["mass"]:.6f} kg'
             self.get_logger().info(response.message)

@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<launch>
+  <let name="use_both_arms" value="$(and $(var use_left) $(var use_right))" />
+  <let name="single_controller" value="$(eval &quot;'larm_admittance_controller' if $(var use_left) else 'rarm_admittance_controller'&quot;)" />
+  <let name="bringup_params" value="$(find-pkg-share nextage_tutorials)/config/nextage_admittance_bringup.yaml" />
+  <let name="axes_params" value="$(find-pkg-share nextage_tutorials)/config/nextage_admittance_axes.yaml" />
+
+  <!-- The Jazzy spawner applies the generated axes file after the two CLI parameter files. -->
+  <node if="$(var use_both_arms)" pkg="controller_manager" exec="spawner" output="screen"
+        args="larm_admittance_controller rarm_admittance_controller
+              --param-file $(var params_file) --param-file $(var bringup_params)
+              --controller-manager $(var controller_manager)
+              --controller-manager-timeout $(var controller_manager_timeout) $(var activation_args)">
+    <param from="$(var axes_params)" allow_substs="true" />
+  </node>
+  <node unless="$(var use_both_arms)" pkg="controller_manager" exec="spawner" output="screen"
+        args="$(var single_controller)
+              --param-file $(var params_file) --param-file $(var bringup_params)
+              --controller-manager $(var controller_manager)
+              --controller-manager-timeout $(var controller_manager_timeout) $(var activation_args)">
+    <param from="$(var axes_params)" allow_substs="true" />
+  </node>
+</launch>

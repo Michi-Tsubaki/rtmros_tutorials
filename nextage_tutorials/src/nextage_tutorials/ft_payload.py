@@ -1,11 +1,14 @@
 """Static payload identification: F=m*g+b_f, T=(m*r) cross g+b_t."""
 
+import os
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
 import numpy as np
+import yaml
 
 
 def load_calibration(path, sensor_frame, base_frame):
-    from pathlib import Path
-    import yaml
     result = yaml.safe_load(Path(path).expanduser().read_text())
     if not isinstance(result, dict):
         raise ValueError('Invalid calibration file')
@@ -21,6 +24,20 @@ def load_calibration(path, sensor_frame, base_frame):
         if value.shape != (3,) or not np.isfinite(value).all():
             raise ValueError(f'Invalid calibration {name}')
     return result
+
+
+def write_yaml_atomically(path, data):
+    path = Path(path).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with NamedTemporaryFile('w', dir=path.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            yaml.safe_dump(data, stream, sort_keys=False)
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def gravity_from_quaternion(q):
@@ -71,8 +88,14 @@ def fit_payload(gravity, wrench, max_condition=200.0,
             'pose_count': len(gravity)}
 
 
-def compensate(wrench, gravity, calibration):
-    force = calibration['mass'] * np.asarray(gravity)
+def compensate(wrench, gravity, calibration, *, reverse_vertical_force=False):
+    gravity = np.asarray(gravity)
+    force = calibration['mass'] * gravity
     torque = np.cross(calibration['center_of_mass'], force)
-    return np.asarray(wrench) - np.r_[force, torque] - np.r_[
+    corrected = np.asarray(wrench) - np.r_[force, torque] - np.r_[
         calibration['force_bias'], calibration['torque_bias']]
+    if reverse_vertical_force:
+        # Gravity gives the machine's vertical axis expressed in the sensor frame.
+        vertical = gravity / np.linalg.norm(gravity)
+        corrected[:3] -= 2.0 * np.dot(corrected[:3], vertical) * vertical
+    return corrected

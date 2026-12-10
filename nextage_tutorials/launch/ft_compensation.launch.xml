@@ -2,6 +2,14 @@
 <launch>
   <arg name="left_calibration_file" default="$(env HOME)/.ros/nextage/larm_ft_payload.yaml" />
   <arg name="right_calibration_file" default="$(env HOME)/.ros/nextage/rarm_ft_payload.yaml" />
+  <arg name="left_reverse_vertical_force" default="true" description="Reverse the left sensor's compensated force component along machine vertical.">
+    <choice value="true" />
+    <choice value="false" />
+  </arg>
+  <arg name="right_reverse_vertical_force" default="true" description="Reverse the right sensor's compensated force component along machine vertical." >
+    <choice value="true" />
+    <choice value="false" />
+  </arg>
   <!-- Detect once and validate feedback before starting nodes. -->
   <let name="detected" value="$(command '&quot;$(find-pkg-prefix nextage_tutorials)/lib/nextage_tutorials/detect_admittance_sensors.py&quot; ft_compensation --left-calibration-file &quot;$(var left_calibration_file)&quot; --right-calibration-file &quot;$(var right_calibration_file)&quot;' 'warn')" />
   <let name="use_left" value="$(eval &quot;'larm' in $(var detected)['arms']&quot;)" />
@@ -13,6 +21,7 @@
     <param name="sensor_frame" value="LARM_FTSENSOR_SENSOR_Link" />
     <param name="output_file" value="$(var left_calibration_file)" />
     <param name="load_file" value="$(var left_calibration_file)" />
+    <param name="reverse_vertical_force" value="$(var left_reverse_vertical_force)" />
   </node>
   <node if="$(var use_right)" pkg="nextage_tutorials" exec="ft_payload_identification.py" name="rarm_ft_compensation" output="screen">
     <param name="arm" value="rarm" />
@@ -21,5 +30,6 @@
     <param name="sensor_frame" value="RARM_FTSENSOR_SENSOR_Link" />
     <param name="output_file" value="$(var right_calibration_file)" />
     <param name="load_file" value="$(var right_calibration_file)" />
+    <param name="reverse_vertical_force" value="$(var right_reverse_vertical_force)" />
   </node>
 </launch>

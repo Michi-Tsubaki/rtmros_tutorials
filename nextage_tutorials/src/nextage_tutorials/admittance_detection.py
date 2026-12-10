@@ -4,6 +4,7 @@ import time
 
 
 ARMS = {'larm': 'left', 'rarm': 'right'}
+TRANSLATION_AXES = ('x', 'y', 'z')
 
 
 def detect_arms(timeout=5.0, skip_compensated=False, with_initial_state=False):
@@ -50,6 +51,12 @@ def detect_arms(timeout=5.0, skip_compensated=False, with_initial_state=False):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             executor.spin_once(timeout_sec=.05)
+        if with_initial_state:
+            bringup_nodes = {('admittance_transport', '/'), ('controller_manager', '/admittance')}
+            if (node.count_publishers('/admittance/joint_commands')
+                    or bringup_nodes.intersection(node.get_node_names_and_namespaces())):
+                raise RuntimeError('Admittance bringup is already running in this ROS domain. '
+                                   'Use the existing bringup or stop it before starting another.')
         arms = [arm for arm in ARMS if time.monotonic()-seen.get(arm, 0.) < .25]
         if not arms:
             raise RuntimeError('No live force sensors: start the FT drivers/bridge before this launch')
@@ -94,7 +101,11 @@ def main():
     parser.add_argument('kind', choices=['admittance', 'admittance_bringup', 'ft_compensation'])
     parser.add_argument('--left-calibration-file')
     parser.add_argument('--right-calibration-file')
+    parser.add_argument('--axes', default=','.join(TRANSLATION_AXES))
     args = parser.parse_args()
+    axes = [axis.strip().lower() for axis in args.axes.split(',')]
+    if not set(axes).issubset(TRANSLATION_AXES) or len(axes) != len(set(axes)):
+        parser.error('--axes must be a comma-separated subset of x,y,z without duplicates')
     detected = detect_arms(skip_compensated=args.kind == 'ft_compensation',
                            with_initial_state=args.kind == 'admittance_bringup')
     arms, initial_state = detected if args.kind == 'admittance_bringup' else (detected, {})
@@ -104,4 +115,8 @@ def main():
             path = getattr(args, ARMS[arm] + '_calibration_file')
             load_calibration(path, arm.upper() + '_FTSENSOR_SENSOR_Link', 'WAIST')
     # stdout is consumed once by the XML launch's command substitution.
-    print(repr({'arms': arms, 'initial_state': initial_state}))
+    result = {'arms': arms, 'initial_state': initial_state}
+    if args.kind == 'admittance_bringup':
+        selected = [axis in axes for axis in TRANSLATION_AXES] + [False] * 3
+        result['selected_axes'] = '[' + ','.join(str(value).lower() for value in selected) + ']'
+    print(repr(result), end='')
