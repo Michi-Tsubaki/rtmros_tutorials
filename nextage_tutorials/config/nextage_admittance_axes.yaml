@@ -1,0 +1,9 @@
+/**/larm_admittance_controller:
+  ros__parameters:
+    admittance:
+      selected_axes: $(var selected_axes)
+
+/**/rarm_admittance_controller:
+  ros__parameters:
+    admittance:
+      selected_axes: $(var selected_axes)

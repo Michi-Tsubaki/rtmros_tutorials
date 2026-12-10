@@ -4,9 +4,9 @@
     gravity_compensation:
       CoG:
         force: 0.0
-    # Start with just one translational degree of freedom.
-    admittance:
-      selected_axes: [true, false, false, false, false, false]
+    control:
+      frame:
+        id: CHEST_JOINT0_Link
     # Resolve fixed transforms in the six-joint chain; chest is stationary.
     fixed_world_frame:
       frame:
@@ -17,9 +17,9 @@
     gravity_compensation:
       CoG:
         force: 0.0
-    # Start with just one translational degree of freedom.
-    admittance:
-      selected_axes: [true, false, false, false, false, false]
+    control:
+      frame:
+        id: CHEST_JOINT0_Link
     # Resolve fixed transforms in the six-joint chain; chest is stationary.
     fixed_world_frame:
       frame:
