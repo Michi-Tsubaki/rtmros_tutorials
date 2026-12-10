@@ -33,7 +33,7 @@
 (setq *nextage-teleop-command-transport* :action)
 (setq *nextage-teleop-command-topic* "/fullbody_controller/command")
 (setq *nextage-teleop-preempt-active-goal* t)
-(setq *nextage-teleop-initial-pose-time* 5000)
+(setq *nextage-teleop-initial-pose-time* 30000) ; milliseconds
 (setq *nextage-teleop-use-torso* nil)
 (setq *nextage-teleop-debug-mode* nil)
 (setq *nextage-teleop-check-self-collision* t)

@@ -8,10 +8,13 @@ if [[ ${1:-} == --debug ]]; then
 fi
 bridge_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" || exit 1
 
+# ros1_bridge needs both workspaces. Let each setup set its ROS distro marker.
+unset ROS_DISTRO
 source ~/catkin_ws/devel/setup.bash || exit 1
 rossetmaster 133.11.216.125 || exit 1
 rossetip || exit 1
 
+unset ROS_DISTRO
 source ~/colcon_ws/install/setup.bash || exit 1
 bridge_launch="$bridge_dir/raw/ros1bridge.launch.xml"
 ros1_node_name="nextage_dynamic_bridge_${ROS_IP//./_}_$$"
