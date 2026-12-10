@@ -13,9 +13,8 @@
   <arg name="enable_confidence" default="false"/>
   <arg name="enable_gyro" default="false"/>
   <arg name="enable_accel" default="false"/>
-  <!-- L515 rejects 640x480x10; use supported 30 Hz profiles. -->
-  <arg name="depth_profile" default="640x480x30"/>
-  <arg name="color_profile" default="640x480x30"/>
+  <arg name="depth_profile" default="1024x768x30"/>
+  <arg name="color_profile" default="1280x720x30"/>
   <arg name="align_depth" default="true"/>
   <arg name="publish_tf" default="true"/>
   <arg name="tf_publish_rate" default="0"/>
