@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="serial_no" default="f0265585"/>
+  <arg name="depth_profile" default="1024x768x30"/>
+  <arg name="color_profile" default="1280x720x30"/>
+  <arg name="log_level" default="info"/>
+
+  <arg name="depth_timeout_s" default="8.0"/>
+  <arg name="depth_startup_timeout_s" default="25.0"/>
+
+  <!-- The watchdog supervises this driver child. On a depth stall both exit and launch respawns them. -->
+  <node pkg="realsense2_camera" exec="realsense2_camera_node"
+        namespace="task_camera" name="task_camera"
+        respawn="true" respawn_delay="3.0" output="screen"
+        launch-prefix="'$(find-pkg-prefix nextage_tutorials)/lib/nextage_tutorials/task_camera_depth_watchdog.py' $(var depth_timeout_s) $(var depth_startup_timeout_s)"
+        args="--ros-args --log-level $(var log_level)">
+    <param name="camera_name" type="str" value="task_camera"/>
+    <param name="device_type" type="str" value="l515"/>
+    <param name="serial_no" type="str" value="$(var serial_no)"/>
+    <param name="base_frame_id" type="str" value="link"/>
+    <param name="enable_infra" value="false"/>
+    <param name="enable_infra1" value="false"/>
+    <param name="enable_infra2" value="false"/>
+    <param name="enable_confidence" value="false"/>
+    <param name="enable_gyro" value="false"/>
+    <param name="enable_accel" value="false"/>
+    <param name="enable_depth" value="true"/>
+    <param name="enable_color" value="true"/>
+    <param name="depth_module.profile" type="str" value="$(var depth_profile)"/>
+    <param name="rgb_camera.profile" type="str" value="$(var color_profile)"/>
+    <param name="enable_sync" value="true"/>
+    <param name="align_depth.enable" value="true"/>
+    <param name="pointcloud.enable" value="true"/>
+    <!-- Use the color stream for point cloud texture (RS2_STREAM_COLOR). -->
+    <param name="pointcloud.stream_filter" type="int" value="2"/>
+    <remap from="color/image_raw" to="image_raw"/>
+    <remap from="color/image_raw/compressed" to="image_raw/compressed"/>
+    <remap from="color/camera_info" to="camera_info"/>
+  </node>
+</launch>
