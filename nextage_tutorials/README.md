@@ -21,7 +21,7 @@ colcon build --packages-up-to nextage_tutorials --symlink-install
 
 #### Terminal 1 (`ros1_bridge`)
 
-接続先ホストを `NEXTAGE_HOST` として端末の環境に設定してから起動してください。新規 SSH トンネルを開く場合、`nextage_raw.launch.xml` もこの変数を参照します。SSH 接続先を個別に指定するには `ssh_target` を使用します。
+接続先ホストを `NEXTAGE_HOST` として端末の環境に設定してから起動してください。
 
 ```bash
 cd ~/colcon_ws/src/rtm_tutorials/nextage_tutorials/launch
