@@ -70,6 +70,7 @@ install(PROGRAMS
   scripts/detect_admittance_sensors.py
   scripts/admittance_topic_adapter.py
   scripts/d405_link_interactive_marker.py
+  scripts/task_camera_depth_watchdog.py
   scripts/ft_gravity_calib.py
   scripts/ft_gravity_compensate.py
   scripts/ft_zero_calibration.py

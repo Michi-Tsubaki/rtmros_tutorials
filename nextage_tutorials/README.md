@@ -49,20 +49,22 @@ ros2 launch nextage_tutorials nextage.launch.xml
 
 ### カメラ構成
 
-`nextage.launch.xml` は次の3台とRVizの3つのImage表示を起動します。
+`nextage.launch.xml` のカメラ設定は以下のとおりです。
 
-| 位置 | 機種 | 画像トピック | 単独起動launch |
-| --- | --- | --- | --- |
-| 上部 | L515 | `/top_camera/color/image_raw` | `raw/top_camera.launch.xml` |
-| 左手 | D405 | `/lhand_camera/color/image_rect_raw` | `raw/d405_camera.launch.xml` |
-| 右手 | Innomaker USBカメラ | `/rhand_camera/color/image_raw` | `raw/rhand_camera.launch.xml` |
+| 位置 | 機種 | カラー配信の設定fps | カラー画像トピック |
+| --- | --- | ---: | --- |
+| 上部 | L515（シリアル `f0233276`） | 30 | `/top_camera/color/image_raw` |
+| 作業用 | L515（シリアル `f0265585`） | 30 | `/task_camera/image_raw` |
+| 右手 | Innomaker（ポート `5.1.1`） | 15 | `/rhand_camera/color/image_raw` |
 
-各カメラは `launch_top_camera:=false`、`launch_lhand_camera:=false`、
-`launch_rhand_camera:=false` で個別に無効化できます。
-旧引数 `launch_d405_camera` も左手カメラの起動設定として使用できます。
-追加の作業カメラ（`/dev/elp01`）は既定で無効です。使用時だけ
-`launch_task_camera:=true` を指定してください。
-右手USBカメラは固定のby-idパスで識別し、変更時は `rhand_video_device` を指定します。
+上部と作業用のL515はUSB 3接続で、カラー1280×720・30 fps、深度1024×768・30 fpsを使用します。
+カラーの設定fpsは上部が `l515_fps`、作業用が `task_l515_fps` です。解像度を含む設定はそれぞれ `top_l515_color_profile` と `task_l515_color_profile` で指定できます。
+深度プロファイルは上部が `top_l515_depth_profile`（既定の設定fpsは `l515_depth_fps`）、作業用が `task_l515_depth_profile` です。
+作業用の色付き点群は `/task_camera/depth/color/points` に配信します。
+作業用L515のシリアルは `task_l515_serial_no` で指定できます。
+右手のUSBカメラの640×480 MJPEGは撮影30 fps、ROS配信15 fpsです。配信fpsは `camera_fps` または `usb_camera_fps` で指定できます。
+右手のUSBカメラは `/dev/v4l/by-path/` で指定します。配線を替える場合は `rhand_video_device` に対応するポートを指定してください。
+上部、作業用、右手のカメラはそれぞれ `launch_top_camera:=false`、`launch_task_l515:=false`、`launch_rhand_camera:=false` で無効化できます。
 既存のlaunchを停止してから再起動すると変更が反映されます。
 
 ### 実機での力覚センサの自動キャリブレーション

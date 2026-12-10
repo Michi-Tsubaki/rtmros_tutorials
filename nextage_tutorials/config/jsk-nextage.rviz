@@ -642,7 +642,7 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Best Effort
-        Value: /lhand_camera/color/image_rect_raw
+        Value: /lhand_camera/color/image_raw
       Value: true
     - Class: rviz_default_plugins/Image
       Enabled: true

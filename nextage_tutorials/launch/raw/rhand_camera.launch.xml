@@ -1,17 +1,18 @@
 <?xml version="1.0"?>
 <launch>
-  <arg name="video_device" default="/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index0"/>
+  <arg name="video_device" default="/dev/v4l/by-path/pci-0000:07:00.1-usb-0:5.1.1:1.0-video-index0"/>
   <arg name="frame_id" default="RARM_CAMERA_Link"/>
   <arg name="image_width" default="640"/>
   <arg name="image_height" default="480"/>
   <arg name="framerate" default="30.0"/>
   <arg name="log_level" default="info"/>
 
+  <!-- usb_cam 0.8.1 needs the resolved by-path target on each respawn. -->
   <node respawn="true" respawn_delay="3.0" pkg="usb_cam" exec="usb_cam_node_exe"
+        launch-prefix='sh -ec &apos;device=`readlink -ev -- "$USB_CAM_DEVICE"`; test -c "$device"; exec "$@" --ros-args -p "video_device:=$device"&apos; sh'
         namespace="rhand_camera" name="rhand_camera" output="screen"
         args="--ros-args --log-level $(var log_level)">
-    <!-- Resolve by-id here: this usb_cam version misresolves relative symlinks. -->
-    <param name="video_device" type="str" value="$(command 'readlink -fn $(var video_device)')"/>
+    <env name="USB_CAM_DEVICE" value="$(var video_device)"/>
     <param name="io_method" type="str" value="mmap"/>
     <param name="pixel_format" type="str" value="mjpeg2rgb"/>
     <param name="camera_name" type="str" value="rhand_camera"/>
