@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="manage_ssh" default="true" description="Open the SSH tunnel, or reuse an existing one on both local ports."/>
+  <arg name="ssh_target" default="nxouser@133.11.216.125"/>
+  <arg name="ssh_known_hosts" default=""/>
+  <arg name="local_nameservice_port" default="31505"/>
+  <arg name="nameservice" default="corbaloc:iiop:127.0.0.1:$(var local_nameservice_port)/NameService"/>
+  <arg name="qnx_host" default="192.168.128.10"/>
+  <arg name="forwarded_service_port" default="32810" description="Local SSH forward for QNX port 2810. Use 0 for direct network access."/>
+  <arg name="poll_hz" default="100.0"/>
+  <arg name="joint_states_topic" default="/joint_states"/>
+  <arg name="launch_force_sensors" default="false"/>
+
+  <node pkg="nextage_tutorials" exec="nextage_raw_reader" output="screen"
+        launch-prefix="'$(find-pkg-prefix nextage_tutorials)/lib/nextage_tutorials/nextage_ssh_tunnel.py' --manage-ssh='$(var manage_ssh)' --target='$(var ssh_target)' --known-hosts='$(var ssh_known_hosts)' --qnx-host='$(var qnx_host)' --nameservice-port='$(var local_nameservice_port)' --service-port='$(var forwarded_service_port)' --">
+    <param name="nameservice" value="$(var nameservice)"/>
+    <param name="qnx_host" value="$(var qnx_host)"/>
+    <param name="forwarded_service_port" value="$(var forwarded_service_port)"/>
+    <param name="poll_hz" value="$(var poll_hz)"/>
+    <param name="joint_states_topic" value="$(var joint_states_topic)"/>
+  </node>
+
+  <include if="$(var launch_force_sensors)"
+           file="$(find-pkg-share nextage_tutorials)/launch/raw/leptrino_force_torque.launch.xml"/>
+</launch>
