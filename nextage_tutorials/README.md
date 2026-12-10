@@ -53,17 +53,18 @@ ros2 launch nextage_tutorials nextage.launch.xml
 
 | 位置 | 機種 | カラー配信の設定fps | カラー画像トピック |
 | --- | --- | ---: | --- |
-| 上部 | L515 | 15 | `/top_camera/color/image_raw` |
-| 左手 | D435（本体シリアル `819612073317`） | 15 | `/lhand_camera/color/image_raw` |
+| 上部 | L515（シリアル `f0233276`） | 30 | `/top_camera/color/image_raw` |
+| 作業用 | L515（シリアル `f0265585`） | 30 | `/task_camera/image_raw` |
 | 右手 | Innomaker（ポート `5.1.1`） | 15 | `/rhand_camera/color/image_raw` |
-| 作業用 | Innomaker（ポート `5.1.2`） | 15 | `/task_camera/image_raw` |
 
-カラー配信は `camera_fps`（既定15）で設定します。個別指定には `l515_fps`、`d435_fps`、`usb_camera_fps` を使用します。
-L515の深度はUSB 2接続で対応する320×240・30 fps（`l515_depth_fps`）を使用します。
-USBカメラの640×480 MJPEGは撮影30 fps、ROS配信15 fpsです。
-USBカメラ2台は同じシリアルを持つため、物理ポートごとの `/dev/v4l/by-path/` を使用します。
-配線を替える場合は `rhand_video_device` と `task_video_device` で対応するポートを指定してください。
-各カメラは `launch_top_camera`、`launch_lhand_camera`、`launch_rhand_camera`、`launch_task_camera` を `false` にすると個別に無効化できます。
+上部と作業用のL515はUSB 3接続で、カラー1280×720・30 fps、深度1024×768・30 fpsを使用します。
+カラーの設定fpsは上部が `l515_fps`、作業用が `task_l515_fps` です。解像度を含む設定はそれぞれ `top_l515_color_profile` と `task_l515_color_profile` で指定できます。
+深度プロファイルは上部が `top_l515_depth_profile`（既定の設定fpsは `l515_depth_fps`）、作業用が `task_l515_depth_profile` です。
+作業用の色付き点群は `/task_camera/depth/color/points` に配信します。
+作業用L515のシリアルは `task_l515_serial_no` で指定できます。
+右手のUSBカメラの640×480 MJPEGは撮影30 fps、ROS配信15 fpsです。配信fpsは `camera_fps` または `usb_camera_fps` で指定できます。
+右手のUSBカメラは `/dev/v4l/by-path/` で指定します。配線を替える場合は `rhand_video_device` に対応するポートを指定してください。
+上部、作業用、右手のカメラはそれぞれ `launch_top_camera:=false`、`launch_task_l515:=false`、`launch_rhand_camera:=false` で無効化できます。
 既存のlaunchを停止してから再起動すると変更が反映されます。
 
 ### 実機での力覚センサの自動キャリブレーション
