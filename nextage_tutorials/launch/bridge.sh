@@ -7,11 +7,12 @@ if [[ ${1:-} == --debug ]]; then
   shift
 fi
 bridge_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" || exit 1
+: "${NEXTAGE_HOST:?Set NEXTAGE_HOST to the NEXTAGE host before starting the bridge}"
 
 # ros1_bridge needs both workspaces. Let each setup set its ROS distro marker.
 unset ROS_DISTRO
 source ~/catkin_ws/devel/setup.bash || exit 1
-rossetmaster "${NEXTAGE_HOST:?Set NEXTAGE_HOST before starting the bridge}" || exit 1
+rossetmaster "$NEXTAGE_HOST" || exit 1
 rossetip || exit 1
 
 unset ROS_DISTRO

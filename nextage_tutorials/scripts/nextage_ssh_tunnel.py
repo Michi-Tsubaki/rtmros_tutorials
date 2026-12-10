@@ -61,6 +61,13 @@ def main():
         parser.error(f"localhost port {open_ports[0]} is already in use. "
                      "Use two free ports or supply both external forwards.")
 
+    target = args.target
+    if not target:
+        host = os.environ.get("NEXTAGE_HOST")
+        if not host:
+            parser.error("set NEXTAGE_HOST or specify ssh_target to open an SSH tunnel")
+        target = f"nxouser@{host}"
+
     ssh_command = [
         "ssh", "-N", "-o", "ExitOnForwardFailure=yes",
         "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=15",
@@ -71,12 +78,12 @@ def main():
         ssh_command += ["-o", f"UserKnownHostsFile={args.known_hosts}"]
     for local_port, remote_port in zip(ports, (15005, 2810)):
         ssh_command += ["-L", f"127.0.0.1:{local_port}:{args.qnx_host}:{remote_port}"]
-    ssh_command += ["--", args.target]
+    ssh_command += ["--", target]
 
     signal.signal(signal.SIGTERM, interrupt)
     ssh = reader = None
     try:
-        print(f"Opening NEXTAGE tunnel through {args.target}", flush=True)
+        print(f"Opening NEXTAGE tunnel through {target}", flush=True)
         # OpenSSH reads authentication prompts from the terminal running ros2 launch.
         ssh = subprocess.Popen(ssh_command)
         deadline = time.monotonic() + 60

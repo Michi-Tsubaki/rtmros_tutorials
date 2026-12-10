@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <launch>
   <arg name="manage_ssh" default="true" description="Open the SSH tunnel, or reuse an existing one on both local ports."/>
-  <arg name="ssh_target" default="nxouser@$(env NEXTAGE_HOST '')"/>
+  <arg name="ssh_target" default="" description="SSH target override. Defaults to nxouser at NEXTAGE_HOST when a tunnel is needed."/>
   <arg name="ssh_known_hosts" default=""/>
   <arg name="local_nameservice_port" default="31505"/>
   <arg name="nameservice" default="corbaloc:iiop:127.0.0.1:$(var local_nameservice_port)/NameService"/>
