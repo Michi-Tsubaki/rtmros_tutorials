@@ -1,14 +1,6 @@
 <?xml version="1.0"?>
 <launch>
-  <!-- This launch MOVES THE REAL ROBOT via the existing fullbody controller.
-       Start nextage.launch.xml and the ROS 1 action bridge first.
-       Use an unloaded, collision-free starting posture and stop other command sources.
-       Nine small relative wrist motions; joint limits checked, no collision planning.
-       The waist, opposite arm and head joint angles are held.
-       On success: return to start, identify parameters and save YAML.
-       On failure: stop the sequence, cancel an outstanding goal, do not auto-return.
-       Identification stays running and publishes compensated wrenches after success.
-  -->
+  <!-- Moves the selected wrist on the physical robot. Stop other command sources first. -->
   <arg name="arm" default="rarm">
     <choice value="rarm"/>
     <choice value="larm"/>
@@ -20,19 +12,25 @@
     <let name="frame" value="LARM_FTSENSOR_SENSOR_Link"/>
   </group>
   <arg name="input_topic" default="/$(var ft_namespace)/force_torque"/>
-  <arg name="output_topic" default="/$(var ft_namespace)/force_torque_compensated"/>
+  <arg name="output_topic" default="/ft_calibration/$(var arm)/compensated"/>
   <arg name="sensor_frame" default="$(var frame)"/>
   <arg name="base_frame" default="WAIST"/>
   <arg name="joint_states_topic" default="/joint_states"/>
   <arg name="action_name" default="/fullbody_controller/follow_joint_trajectory_action"/>
-  <arg name="output_file" default="$(env HOME)/.ros/nextage/$(var arm)_ft_payload.yaml"/>
+  <arg name="candidate_file" default="$(env HOME)/.ros/nextage/$(var arm)_ft_payload.candidate.yaml"/>
+  <arg name="verify_only" default="false"/>
+  <let name="calibration_input" value=""/>
+  <let if="$(var verify_only)" name="calibration_input" value="$(var candidate_file)"/>
+  <arg name="install_file" default=""/>
+  <arg name="known_payload_mass_kg" default="0.0"/>
   <arg name="poses_file" default="$(find-pkg-share nextage_tutorials)/config/ft_calibration_poses.yaml"/>
   <arg name="urdf_file" default="$(find-pkg-share nextage_tutorials)/urdf/JSKNextageOpenGripper.urdf"/>
   <arg name="move_duration" default="5.0"/>
-  <arg name="settle_time" default="2.0"/>
+  <arg name="settle_time" default="4.0"/>
   <arg name="sample_count" default="200"/>
-  <arg name="wrench_sign" default="1.0"/>
-  <arg name="force_std_limit" default="0.2"/>
+  <arg name="sample_window_s" default="1.5"/>
+  <arg name="wrench_sign" default="-1.0"/>
+  <arg name="force_std_limit" default="0.30"/>
   <arg name="torque_std_limit" default="0.02"/>
   <arg name="max_force_rms" default="0.3"/>
   <arg name="max_torque_rms" default="0.03"/>
@@ -45,8 +43,10 @@
     <param name="sensor_frame" value="$(var sensor_frame)"/>
     <param name="base_frame" value="$(var base_frame)"/>
     <param name="joint_states_topic" value="$(var joint_states_topic)"/>
-    <param name="output_file" value="$(var output_file)"/>
+    <param name="output_file" value="$(var candidate_file)"/>
+    <param name="load_file" value="$(var calibration_input)" type="str"/>
     <param name="sample_count" value="$(var sample_count)"/>
+    <param name="sample_window_s" value="$(var sample_window_s)"/>
     <param name="wrench_sign" value="$(var wrench_sign)"/>
     <param name="force_std_limit" value="$(var force_std_limit)"/>
     <param name="torque_std_limit" value="$(var torque_std_limit)"/>
@@ -63,5 +63,12 @@
     <param name="urdf_file" value="$(var urdf_file)"/>
     <param name="move_duration" value="$(var move_duration)"/>
     <param name="settle_time" value="$(var settle_time)"/>
+    <param name="verify_only" value="$(var verify_only)"/>
+    <param name="candidate_file" value="$(var candidate_file)"/>
+    <param name="install_file" value="$(var install_file)" type="str"/>
+    <param name="compensated_topic" value="$(var output_topic)"/>
+    <param name="sensor_frame" value="$(var sensor_frame)"/>
+    <param name="base_frame" value="$(var base_frame)"/>
+    <param name="known_payload_mass_kg" value="$(var known_payload_mass_kg)"/>
   </node>
 </launch>

@@ -33,9 +33,6 @@ install(PROGRAMS
   scripts/admittance_topic_adapter.py
   scripts/d405_link_interactive_marker.py
   scripts/task_camera_depth_watchdog.py
-  scripts/ft_gravity_calib.py
-  scripts/ft_gravity_compensate.py
-  scripts/ft_zero_calibration.py
   scripts/ft_payload_identification.py
   scripts/ft_calibration_motion.py
   scripts/gripper_joint_state_publisher.py
