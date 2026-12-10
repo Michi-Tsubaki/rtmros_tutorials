@@ -2,6 +2,10 @@
 <launch>
   <arg name="log_level" default="info"/>
   <arg name="debug_prefix" default=""/>
+  <arg name="ros1_node_name" default="nextage_dynamic_bridge"/>
+  <arg name="bridge_all_1to2_topics" default="true"/>
+  <let name="bridge_topic_args" value=""/>
+  <let name="bridge_topic_args" value="--bridge-all-1to2-topics" if="$(var bridge_all_1to2_topics)"/>
 
   <!--
     dynamic_bridge auto-discovers both the required topics and the controllers'
@@ -14,9 +18,9 @@
     amplified and repeated fullbody_controller/command messages continually
     restart hrpsys trajectories at their first point.
 
-    Do not add the bridge-all-topics option here. That forces subscriptions to camera
-    image_transport topics and can trigger compressed/depthcompressed
-    publishers in realsense2_camera.
+    Advertise supported ROS 1 topics on ROS 2 before subscribers appear.
+    Keep ROS 2 to ROS 1 discovery on demand so local RealSense image_transport
+    topics do not acquire subscriptions from the bridge.
   -->
   <node
     pkg="ros1_bridge"
@@ -24,6 +28,6 @@
     name="nextage_dynamic_bridge"
     launch-prefix="$(var debug_prefix)"
     output="screen"
-    args="__name:=nextage_dynamic_bridge --ros-args --log-level $(var log_level)"/>
+    args="__name:=$(var ros1_node_name) $(var bridge_topic_args) --ros-args --log-level $(var log_level)"/>
 
 </launch>
