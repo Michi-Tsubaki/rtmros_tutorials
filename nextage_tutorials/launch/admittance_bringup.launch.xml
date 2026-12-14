@@ -19,6 +19,7 @@
   <let name="activation_args" value="$(eval &quot;'--inactive' if '$(var inactive)' == 'true' else '--activate-as-group'&quot;)" />
   <let name="controller_manager" value="/admittance/controller_manager" />
   <node pkg="nextage_tutorials" exec="admittance_topic_adapter.py" output="screen">
+    <param from="$(var params_file)" />
     <param name="arms" value="$(eval &quot;$(var detected)['arms']&quot;)" />
     <param name="require_enable" value="$(var require_enable)" />
   </node>

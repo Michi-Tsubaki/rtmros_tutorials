@@ -5,6 +5,13 @@
 # Zero payload is a placeholder: calibrate force bias and set actual CoG/weight.
 # Do not reuse ft_left/right.yaml mass values: those belong to a different compensator.
 
+# Shared by both arms. Stop if any compensated sensor axis exceeds its limit.
+/**/admittance_transport:
+  ros__parameters:
+    force_stop_limit_n: 200.0
+    torque_stop_limit_nm: 5.0
+
+# Admittance arrays are ordered x, y, z, rx, ry, rz for both arms.
 /**/rarm_admittance_controller:
   ros__parameters:
     type: admittance_controller/AdmittanceController

@@ -23,12 +23,10 @@ from std_msgs.msg import Bool
 from std_srvs.srv import Trigger
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
-from nextage_tutorials.ft_admittance_validation import TORQUE_LIMIT_NM
+from rcl_interfaces.msg import ParameterDescriptor
 
 SIDES = {'larm': 'left', 'rarm': 'right'}
 AXES = ('force.x', 'force.y', 'force.z', 'torque.x', 'torque.y', 'torque.z')
-FORCE_STOP_LIMIT_N = 80.0
-WRENCH_LIMITS = (FORCE_STOP_LIMIT_N,) * 3 + (TORQUE_LIMIT_NM,) * 3
 COMMAND_TOPIC = '/fullbody_controller/command'
 JOINT_COMMAND_TOPIC = '/admittance/joint_commands'
 FULL = ['CHEST_JOINT0', 'HEAD_JOINT0', 'HEAD_JOINT1'] + [
@@ -38,6 +36,9 @@ FULL = ['CHEST_JOINT0', 'HEAD_JOINT0', 'HEAD_JOINT1'] + [
 class TopicAdapter(Node):
     def __init__(self):
         super().__init__('admittance_transport')
+        force_limit = self.stop_limit('force_stop_limit_n')
+        torque_limit = self.stop_limit('torque_stop_limit_nm')
+        self.wrench_limits = (force_limit,) * 3 + (torque_limit,) * 3
         self.arms = self.declare_parameter('arms', ['larm', 'rarm']).value
         self.require_enable = self.declare_parameter('require_enable', False).value
         self.positions, self.wrenches, self.wrench_times = {}, {}, {}
@@ -144,8 +145,15 @@ class TopicAdapter(Node):
     def command_path_ready(self):
         return self.pub.get_subscription_count() > 0 and self.count_publishers(COMMAND_TOPIC) == 1
 
+    def stop_limit(self, name):
+        value = self.declare_parameter(
+            name, rclpy.Parameter.Type.DOUBLE, ParameterDescriptor(read_only=True)).value
+        if value is None or not math.isfinite(value) or value <= 0:
+            raise ValueError(f'{name} must be a finite positive number in params_file')
+        return value
+
     def wrench_exceeds_limit(self, arm):
-        return any(abs(value) > limit for value, limit in zip(self.wrenches[arm], WRENCH_LIMITS))
+        return any(abs(value) > limit for value, limit in zip(self.wrenches[arm], self.wrench_limits))
 
     def reset_fault(self, _request, response):
         if not self.fault:

@@ -89,7 +89,26 @@ ros2 launch nextage_tutorials admittance_bringup.launch.xml
 ros2 control switch_controllers -c /admittance/controller_manager  --activate larm_admittance_controller rarm_admittance_controller --strict
 ```
 
-#### 保護停止 (力の上限(Defaultで80N)) から復帰するには
+#### Admittance control の調整
+
+[config/nextage_admittance.yaml](config/nextage_admittance.yaml) を編集し，再ビルドしてから Terminal 2 を再起動します．
+`params_file:=...` で別の YAML を指定する場合も，`/**/admittance_transport` の停止閾値を両方とも正の有限な浮動小数点数で指定してください．
+
+| 設定先 | パラメータ | 意味 |
+| --- | --- | --- |
+| admittance_transport（左右共通） | force_stop_limit_n | 補償後の各軸の力の停止閾値（N） |
+| admittance_transport（左右共通） | torque_stop_limit_nm | 補償後の手首センサ各軸のトルクの停止閾値（N·m） |
+| 左右各コントローラ | admittance.mass | 仮想質量・慣性 |
+| 左右各コントローラ | admittance.damping_ratio | 減衰比（1.0 で臨界減衰） |
+| 左右各コントローラ | admittance.stiffness | ばね定数（並進 N/m，回転 N·m/rad） |
+| 左右各コントローラ | admittance.joint_damping | 関節速度に対する減衰係数 |
+| 左右各コントローラ | ft_sensor.filter_coefficient | 力覚入力のフィルタ係数 |
+
+配列は x, y, z, rx, ry, rz の順です．起動引数 `axes` で並進軸を選択します（既定は x,y,z）．
+回転を制御しない場合も，力・トルクのいずれかの軸の絶対値が閾値を超えると保護停止します．
+校正時の閾値は別設定です．
+
+#### 保護停止から復帰するには
 
 手先から力を抜いて腕が静止したら，以下のコマンドで停止を解除できます．
 
